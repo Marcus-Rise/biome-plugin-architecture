@@ -1,0 +1,5 @@
+or {
+  JsClassDeclaration(implements_clause=.) as $adapter,
+  JsClassExportDefaultDeclaration(implements_clause=.) as $adapter,
+  JsClassExpression(implements_clause=.) as $adapter
+} where { register_diagnostic(span=$adapter, message="Declare the port this class implements.") }

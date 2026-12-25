@@ -1,0 +1,9 @@
+{
+  "linter": { "domains": { "next": "recommended", "react": "recommended" } },
+  "plugins": [
+    {
+      "path": "biome-plugin-hexagonal-architecture/nextHexagonal",
+      "includes": ["src/**", "app/**", "core/**", "server/**"]
+    }
+  ]
+}

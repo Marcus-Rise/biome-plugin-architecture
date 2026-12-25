@@ -1,0 +1,36 @@
+{
+  "name": "biome-plugin-hexagonal-architecture",
+  "version": "0.1.0",
+  "description": "Check ports, adapters and dependency direction in TypeScript with Biome.",
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:Marcus-Rise/biome-plugin-hexagonal-architecture",
+  "keywords": [
+    "biome",
+    "biome-plugin",
+    "hexagonal-architecture",
+    "ports-and-adapters",
+    "nextjs"
+  ],
+  "files": [
+    "biome-manifest.json",
+    "configs",
+    "rules"
+  ],
+  "exports": {
+    ".": {
+      "biome": "./biome-manifest.json"
+    },
+    "./architecture": "./rules/architecture.mjs"
+  },
+  "scripts": {
+    "check": "biome check .",
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@biomejs/biome": "2.6.12"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

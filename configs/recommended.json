@@ -1,0 +1,3 @@
+{
+  "plugins": [{ "path": "biome-plugin-hexagonal-architecture/hexagonal", "includes": ["src/**"] }]
+}

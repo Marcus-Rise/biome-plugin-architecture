@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "configs": [{ "recommended": "./configs/recommended.json" }, { "next": "./configs/next.json" }],
+  "plugins": {
+    "rules": [
+      { "hexagonal": "./rules/recommended.mjs" },
+      { "nextHexagonal": "./rules/next.mjs" },
+      { "explicitPort": "./rules/explicit-port.grit" }
+    ]
+  }
+}
