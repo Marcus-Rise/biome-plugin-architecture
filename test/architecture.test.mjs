@@ -480,7 +480,15 @@ test("only full opts existing presets into the DI check", (t) => {
   const files = { "server/runtime.ts": 'import { Container } from "inversify";' };
   const full = lint(t, files, "full");
   assert.match(full.log, /Service Locator/);
-  for (const preset of ["recommended", "next", "domain-first-next", "ddd", "next-islands"]) {
+  for (const preset of [
+    "recommended",
+    "next",
+    "domain-first",
+    "package-by-domain",
+    "domain-first-next",
+    "ddd",
+    "next-islands",
+  ]) {
     const result = lint(t, files, preset);
     assert.equal(result.status, 0, result.log);
   }
