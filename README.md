@@ -15,7 +15,14 @@ test -n "$sha" && npm install --save-dev --save-exact @biomejs/biome@2.6.12 \
 
 Commit `package.json` and your lockfile. Use `npm ci` to reproduce the install.
 
-**Upgrading from 0.1** — Remove the old dependency `biome-plugin-hexagonal-architecture` and install the new one. Replace the old package name in `extends`, `plugins` and local JavaScript imports. The `recommended` and `next` presets retain their classic layouts. The additional conventions are opt-in.
+### Upgrading from 0.1
+
+If you pinned a GitHub tarball before the repository rename, a fresh `npm ci` can fail with `EINTEGRITY`. GitHub now uses the new directory name inside the archive, so even an unchanged commit can produce different bytes.
+
+1. Remove the old entry from `package.json`. For a development dependency, run `npm pkg delete devDependencies.biome-plugin-hexagonal-architecture`.
+2. Run the [install commands](#install-from-github) above. npm will record the new URL and integrity value in the lockfile.
+3. Replace `biome-plugin-hexagonal-architecture` with `biome-plugin-architecture` in `extends`, `plugins` and local JavaScript imports. The `recommended` and `next` presets retain their classic layouts. The additional conventions are opt-in.
+4. Verify with `npm ci` and `npx biome check .`. Commit both dependency files with the configuration changes.
 
 ## Pick a preset
 
