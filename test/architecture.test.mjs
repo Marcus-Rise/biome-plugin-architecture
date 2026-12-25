@@ -425,6 +425,11 @@ test("default interfaces can accompany a use case", (t) => {
 });
 
 const lookups = [
+  ["server/helper.ts", 'import api, { services as lookup } from "./runtime"; lookup();'],
+  ["lib/read.ts", "(container).get(id);"],
+  ["lib/write.ts", "container!.resolve(id);"],
+  ["lib/preview.ts", "(services!)();"],
+  ["src/domain/server/composition/leak.ts", 'import "inversify";'],
   ["actions/request.ts", 'import { services } from "../server/runtime"; const app = services();'],
   ["app/api/events/route.ts", 'import { services as lookup } from "@/server/runtime"; lookup();'],
   ["src/orders/application/add.use-case.ts", "container.get<Store>(StoreId);"],

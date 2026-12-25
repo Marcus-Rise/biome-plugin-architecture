@@ -2,7 +2,12 @@
   "plugins": [
     {
       "path": "biome-plugin-architecture/dependencyInjection",
-      "includes": ["**/*.{js,ts,jsx,tsx,mjs,mts,cjs,cts}"]
+      "includes": [
+        "**/*.{js,ts,jsx,tsx,mjs,mts,cjs,cts}",
+        "!src/composition/**",
+        "!server/composition/**",
+        "!src/server/composition/**"
+      ]
     }
   ]
 }
