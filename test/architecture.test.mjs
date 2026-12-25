@@ -423,3 +423,60 @@ test("default interfaces can accompany a use case", (t) => {
   );
   assert.equal(result.status, 0, result.log);
 });
+
+const lookups = [
+  ["actions/request.ts", 'import { services } from "../server/runtime"; const app = services();'],
+  ["app/api/events/route.ts", 'import { services as lookup } from "@/server/runtime"; lookup();'],
+  ["src/orders/application/add.use-case.ts", "container.get<Store>(StoreId);"],
+  ["src/domain/model.ts", "this.container.resolve(Store);"],
+  ["src/adapters/out/db.ts", "getContainer().getAll(Store);"],
+  ["server/auth.ts", "serviceLocator?.getAsync(Auth);"],
+  ["src/ports/in/job.ts", 'import type { Container as DI } from "inversify";'],
+  ["server/wiring.ts", 'export { Container } from "@inversifyjs/container";'],
+  ["server/helper.ts", 'const di = await import("tsyringe");'],
+  ["legacy.cjs", 'const di = require("awilix");'],
+  ["src/worker.ts", 'container["get"](token);'],
+  ["src/service.ts", 'import { container as registry } from "./composition"; registry.get(id);'],
+  ["lib/order.ts", "services().orders.submit();"],
+  ["src/composition-extra/foo.ts", 'import "inversify";'],
+];
+
+test("dependency-injection keeps containers and service lookup inside composition roots", (t) => {
+  for (const [file, source] of lookups) {
+    const result = lint(t, { [file]: source }, "dependency-injection");
+    assert.equal(result.status, 1, result.log);
+    assert.match(result.log, /Service Locator/, file + result.log);
+  }
+});
+
+test("typed entry points, ports and ordinary lookups are allowed", (t) => {
+  const result = lint(
+    t,
+    {
+      "src/composition/index.ts":
+        'import { Container } from "inversify"; const container = new Container(); export const resolveAuth = () => container.get(Auth);',
+      "server/composition/bindings.ts":
+        'const container = require("tsyringe").container; container.resolve(Port);',
+      "src/server/composition/index.ts": 'import "inversify";',
+      "actions/preview.ts":
+        'import { resolvePreview } from "../server/composition"; resolvePreview()(token);',
+      "src/orders/application/add.use-case.ts":
+        "export const run = (store: Store) => store.get(id);",
+      "app/related.ts": 'import { services } from "./catalog"; services(city);',
+      "src/other.ts":
+        'const tip = "services()"; /* container.get(x) */ const list = services(city); headers.get("origin"); Promise.resolve(1);',
+    },
+    "dependency-injection",
+  );
+  assert.equal(result.status, 0, result.log);
+});
+
+test("only full opts existing presets into the DI check", (t) => {
+  const files = { "server/runtime.ts": 'import { Container } from "inversify";' };
+  const full = lint(t, files, "full");
+  assert.match(full.log, /Service Locator/);
+  for (const preset of ["recommended", "next", "domain-first-next", "ddd", "next-islands"]) {
+    const result = lint(t, files, preset);
+    assert.equal(result.status, 0, result.log);
+  }
+});

@@ -1,0 +1,8 @@
+{
+  "plugins": [
+    {
+      "path": "biome-plugin-architecture/dependencyInjection",
+      "includes": ["**/*.{js,ts,jsx,tsx,mjs,mts,cjs,cts}"]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Architecture rules for Biome
 
-Choose which architectural decisions to enforce in `biome check`. A project using ports and adapters can keep its existing folders. Teams that organize code by business domain can add module boundaries and Domain-Driven Design (DDD) naming conventions. Next.js projects can check where their React client boundaries begin.
+Choose which architectural decisions to enforce in `biome check`. A project using ports and adapters can keep its existing folders. Teams that organize code by business domain can add module boundaries and Domain-Driven Design (DDD) naming conventions. The dependency injection check keeps service lookup inside the composition root. Next.js projects can check where their React client boundaries begin.
 
 ## Install from GitHub
 
@@ -45,7 +45,8 @@ Run `npx biome check .`. To test the setup, put `import "node:sqlite"` in `src/d
 | `domain-first-next`                               | Domain-first with the Next.js layers and framework rules                   |
 | `ddd`                                             | Role suffixes and one public implementation per use case, in either layout |
 | `next-islands`                                    | Explicit `"use client"` boundaries only                                    |
-| `full`                                            | `domain-first-next`, `ddd` and `next-islands`                              |
+| `dependency-injection`                            | Service Locator and DI library imports outside composition roots           |
+| `full`                                            | `domain-first-next`, `ddd`, `next-islands` and `dependency-injection`      |
 
 Select one base layout and add only the independent checks you want. For example, a classic Next.js project can check client boundaries without adopting DDD.
 
@@ -145,6 +146,35 @@ export function Print() {
 Adding `"use client"` to the page above triggers a diagnostic. The rule looks for JSX event handlers, calls resembling client hooks and references to common browser globals. A comment, a shadowed `window` or `useMemo` alone does not count. It also checks directly exported component declarations beside interactive siblings.
 
 This is a local heuristic. Review custom hooks, aliases, providers and framework-required boundaries manually. An unused handler or a hook name can satisfy the check. A file imported from a client entry can ship client code even without the directive. Inspect the import graph or bundle to verify that static views stay on the server.
+
+## Dependency injection
+
+Use this preset on its own or select `full`. Other presets keep their previous behavior.
+
+```json
+{
+  "extends": ["biome-plugin-architecture/configs/dependency-injection"]
+}
+```
+
+Keep the container private in `src/composition/`, `server/composition/` or `src/server/composition/`. Export a typed factory for each operation. Inject only the ports that the operation uses. A project can use plain functions without installing a container library.
+
+```ts
+// server/composition/index.ts
+export const resolvePreview = () => container.get<Preview>(previewToken);
+
+// actions/invitations.ts
+import { resolvePreview } from "../server/composition";
+export const preview = (token: string) => resolvePreview()(token);
+```
+
+Outside those directories the check flags:
+
+- Direct dependencies on Inversify (including `@inversifyjs/*`), TSyringe, Awilix or TypeDI, including type imports, re-exports and literal dynamic imports or `require` calls.
+- Zero-argument calls to `services`, `getServices`, `getContainer` or `getServiceLocator`. Named imports of these accessors or containers from common wiring modules such as `runtime` and `composition` are checked even when renamed.
+- Lookups such as `container.get(Token)`, `this.serviceLocator.resolve(Token)` and `diContainer.getAsync(Token)`. Ordinary `store.get(id)` and `headers.get(name)` calls remain valid.
+
+This is a naming convention checked in one file. An unrelated object named `container` can match. Arbitrary aliases, computed keys and indirect lookups can escape detection. Keep tests for resource lifetimes, such as a guest read that never constructs authentication or event delivery. The rule cannot prove when a provider runs.
 
 ## Dependency rules
 

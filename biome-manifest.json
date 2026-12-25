@@ -23,6 +23,9 @@
       "next-islands": "./configs/next-islands.json"
     },
     {
+      "dependency-injection": "./configs/dependency-injection.json"
+    },
+    {
       "full": "./configs/full.json"
     }
   ],
@@ -46,12 +49,17 @@
       {
         "packageByDomain": "./rules/package-by-domain/index.mjs"
       },
-      { "nextPackageByDomain": "./rules/package-by-domain/next.mjs" },
+      {
+        "nextPackageByDomain": "./rules/package-by-domain/next.mjs"
+      },
       {
         "ddd": "./rules/ddd/index.mjs"
       },
       {
         "nextIslands": "./rules/next-islands/index.mjs"
+      },
+      {
+        "dependencyInjection": "./rules/dependency-injection/index.mjs"
       }
     ]
   }

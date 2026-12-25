@@ -1,7 +1,7 @@
 {
   "name": "biome-plugin-architecture",
-  "version": "0.2.0",
-  "description": "Composable Biome rules for hexagonal architecture, domain modules, DDD conventions and Next.js client boundaries.",
+  "version": "0.3.0",
+  "description": "Composable Biome rules for hexagonal architecture, domain modules, DDD conventions, dependency injection and Next.js client boundaries.",
   "license": "MIT",
   "type": "module",
   "repository": "github:Marcus-Rise/biome-plugin-architecture",
@@ -12,6 +12,7 @@
     "ports-and-adapters",
     "nextjs",
     "ddd",
+    "dependency-injection",
     "react-server-components",
     "modular-monolith"
   ],

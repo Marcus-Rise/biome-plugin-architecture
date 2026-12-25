@@ -21,6 +21,10 @@
     {
       "path": "biome-plugin-architecture/nextIslands",
       "includes": ["**/*.{js,ts,jsx,tsx,mjs,mts,cjs,cts}"]
+    },
+    {
+      "path": "biome-plugin-architecture/dependencyInjection",
+      "includes": ["**/*.{js,ts,jsx,tsx,mjs,mts,cjs,cts}"]
     }
   ]
 }
