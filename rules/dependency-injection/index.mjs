@@ -7,6 +7,8 @@ const accessors = /^(?:services|getServices|getContainer|getServiceLocator)$/;
 const methods = /^(?:get(?:All)?(?:Async)?|resolve(?:All)?|getService)$/;
 const wiring = /(?:^|\/)(?:composition|container|runtime|service-locator|services)(?:[./]|$)/;
 const composition = /(?:^|\/)composition(?:[./]|$)/;
+const entry =
+  /(?:^|\/)(?:container|runtime|service-locator|services)(?:\/index)?(?:\.[cm]?[jt]sx?)?$/;
 const message =
   "Service Locator outside the composition root. Inject the operation or import a named, ready-to-call handler.";
 
@@ -47,6 +49,7 @@ function importsLocator(node, source) {
 
   const clause = node.parent;
   if (clause.typeToken || clause.kind === "JS_IMPORT_BARE_CLAUSE") return false;
+  if (clause.kind === "TS_EXTERNAL_MODULE_REFERENCE" && clause.parent?.typeToken) return false;
   // Namespace, default and star bindings hide the original export names.
   if (root && !["JS_IMPORT_NAMED_CLAUSE", "JS_EXPORT_NAMED_FROM_CLAUSE"].includes(clause.kind))
     return true;
@@ -59,7 +62,7 @@ function importsLocator(node, source) {
       (root && name === "default") ||
       locator.test(name) ||
       accessors.test(name) ||
-      /^resolve(?:[A-Z_]|$)/.test(name)
+      ((root || entry.test(source)) && /^resolve(?:[A-Z_]|$)/.test(name))
     );
   });
 }

@@ -172,7 +172,7 @@ Outside those directories the check flags:
 
 - Direct dependencies on Inversify (including `@inversifyjs/*`), TSyringe, Awilix or TypeDI, including type imports, re-exports and literal dynamic imports or `require` calls.
 - Zero-argument calls to `services`, `getServices`, `getContainer` or `getServiceLocator`. Named imports of these accessors or containers from common wiring modules such as `runtime` and `composition` are checked even when renamed.
-- Named imports and re-exports of `resolve` and `resolveX` from `composition`, `container`, `runtime`, `service-locator` and `services` modules. This includes aliases and passing a resolver as a callback. For example, `resolvePreview()(token)` still asks the caller to obtain a dependency.
+- Named imports and re-exports of `resolve` and `resolveX` from `composition` directories and the `container`, `runtime`, `service-locator` and `services` entry points. This includes aliases and passing a resolver as a callback. For example, `resolvePreview()(token)` still asks the caller to obtain a dependency.
 - Default and namespace imports, star re-exports, literal `require` and dynamic imports of `composition` modules. Use named bindings so the rule can check the original export. Type-only imports from these modules are fine.
 - Lookups such as `container.get(Token)`, `this.serviceLocator.resolve(Token)` and `diContainer.getAsync(Token)`. Ordinary `store.get(id)` and `headers.get(name)` calls remain valid.
 

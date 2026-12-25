@@ -425,6 +425,7 @@ test("default interfaces can accompany a use case", (t) => {
 });
 
 const lookups = [
+  ["lib/alias.ts", 'import root = require("../server/composition");'],
   [
     "actions/request.ts",
     'import { resolvePreview } from "../server/composition"; resolvePreview()(token);',
@@ -487,6 +488,8 @@ test("typed entry points, ports and ordinary lookups are allowed", (t) => {
       "actions/preview.ts":
         'import { handlePreview as preview } from "../server/composition"; preview(token);',
       "app/api/events/route.ts": 'export {handleEvents as GET} from "../../../server/composition";',
+      "lib/require-types.ts": 'import type X = require("../server/composition"); type T = X.Foo;',
+      "app/orders.ts": 'import {resolveConflict} from "../services/orders"; resolveConflict(a,b);',
       "lib/aliases.ts":
         'import type * as Types from "../server/composition"; type T = Types.Request;',
       "src/orders/domain/price.ts": 'import {resolveConflict} from "./policy"; resolveConflict();',
