@@ -1,11 +1,57 @@
 {
   "version": 1,
-  "configs": [{ "recommended": "./configs/recommended.json" }, { "next": "./configs/next.json" }],
+  "configs": [
+    {
+      "recommended": "./configs/recommended.json"
+    },
+    {
+      "next": "./configs/next.json"
+    },
+    {
+      "domain-first": "./configs/domain-first.json"
+    },
+    {
+      "domain-first-next": "./configs/domain-first-next.json"
+    },
+    {
+      "package-by-domain": "./configs/package-by-domain.json"
+    },
+    {
+      "ddd": "./configs/ddd.json"
+    },
+    {
+      "next-islands": "./configs/next-islands.json"
+    },
+    {
+      "full": "./configs/full.json"
+    }
+  ],
   "plugins": {
     "rules": [
-      { "hexagonal": "./rules/recommended.mjs" },
-      { "nextHexagonal": "./rules/next.mjs" },
-      { "explicitPort": "./rules/explicit-port.grit" }
+      {
+        "hexagonal": "./rules/recommended.mjs"
+      },
+      {
+        "nextHexagonal": "./rules/next.mjs"
+      },
+      {
+        "explicitPort": "./rules/explicit-port.grit"
+      },
+      {
+        "domainFirst": "./rules/hexagonal/domain-first.mjs"
+      },
+      {
+        "domainFirstNext": "./rules/hexagonal/domain-first-next.mjs"
+      },
+      {
+        "packageByDomain": "./rules/package-by-domain/index.mjs"
+      },
+      {
+        "ddd": "./rules/ddd/index.mjs"
+      },
+      {
+        "nextIslands": "./rules/next-islands/index.mjs"
+      }
     ]
   }
 }

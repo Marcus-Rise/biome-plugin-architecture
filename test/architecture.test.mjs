@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 
-const pkg = "biome-plugin-hexagonal-architecture";
+const pkg = "biome-plugin-architecture";
 const cli = resolve("node_modules/@biomejs/biome/bin/biome");
 
 // Exercise the consumer's manifest and Biome runtime, including nonzero exit status.
@@ -185,5 +185,166 @@ test("Next preset and a local class rule run together under normal lint", (t) =>
   assert.equal(result.status, 1, result.log);
   for (const message of ["ui → server", "core → external", "Declare the port"]) {
     assert.ok(result.log.includes(message), result.log);
+  }
+});
+
+const domainViolations = {
+  "src/orders/domain/order.entity.ts": 'import "node:sqlite";',
+  "src/orders/application/save.use-case.ts": 'import "../adapters/out/sql.repository";',
+  "src/orders/ports/input/oops.ts": "export interface Port {}",
+  "src/orders/application/leak.use-case.ts": 'import "../../billing/domain/account.entity";',
+  "src/orders/domain/order.ts": "export type Order = number;",
+  "src/orders/application/orders.service.ts": "export function save() {}",
+  "src/orders/ports/in/read.ts": "export type Read = number;",
+  "app/page.tsx": 'import "../server/db";',
+  "app/banner.tsx": '"use client"; export function Banner(){return <header>Title</header>}',
+};
+const combined = {
+  extends: ["domain-first-next", "ddd", "next-islands"].map((name) => `${pkg}/configs/${name}`),
+};
+for (const preset of ["full", combined]) {
+  test(`full and individual presets enforce the same boundaries once: ${JSON.stringify(preset)}`, (t) => {
+    const { status, log } = lint(t, domainViolations, preset);
+    assert.equal(status, 1, log);
+    for (const text of [
+      "domain → external",
+      "application → driven",
+      "Unknown port",
+      "Private module",
+      "Domain files",
+      "Application files",
+      "Port names",
+      "ui → server",
+      "Client boundary",
+    ]) {
+      assert.equal(log.split(text).length - 1, 1, log);
+    }
+  });
+}
+
+test("complete domain-first application uses contracts and interactive islands", (t) => {
+  const { status, log } = lint(
+    t,
+    {
+      "src/orders/orders.module.ts": 'import "./application/create.use-case";',
+      "src/orders/domain/order.aggregate.ts": 'import "./order-id.value-object";',
+      "src/orders/application/create.use-case.ts":
+        'import type {Create} from "../ports/in/create.port"; import type {Payment} from "@/payments/ports/in/payment.port"; export class NewOrder implements Create {}',
+      "src/orders/ports/in/create.port.ts": "export interface Create {}",
+      "src/orders/ports/out/store.port.ts": "export interface Store {}",
+      "src/orders/adapters/out/sql.repository.ts":
+        'import type {Store} from "../../ports/out/store.port"; import "node:sqlite"; export class Sql implements Store {}',
+      "app/page.tsx": "export default function Page(){return <main/>}",
+      "app/counter.tsx":
+        '"use client"; export function Counter(){const [count,set] = useState(0);return <b>{count}</b>}',
+      "app/print.tsx":
+        '"use client";export const Print=()=> <button onClick={print}>Print</button>',
+      "app/viewport.tsx": '"use client";export default function View(){return window.innerWidth}',
+      "app/custom.tsx":
+        '"use client";export default function Search(){return useSearchParams().get("q")}',
+    },
+    "full",
+  );
+  assert.equal(status, 0, log);
+});
+
+test("classic projects can opt in to DDD names without changing layout", (t) => {
+  const { status, log } = lint(
+    t,
+    {
+      "src/domain/cart.ts": "export type Cart = number;",
+      "src/application/foo.use-case.ts": "export function order(){}",
+      "app/title.tsx": '"use client";export function Title(){return <b/>}',
+    },
+    "ddd",
+  );
+  assert.equal(status, 1, log);
+  assert.match(log, /Domain files/);
+  assert.doesNotMatch(log, /Client boundary/);
+});
+
+test("package boundaries work separately and handle reexports, aliases and dynamic imports", (t) => {
+  for (const code of [
+    'export * from "@/cart/domain/item";',
+    'import("../../cart/application/add.use-case");',
+    'type T=import("../../cart/ports/out/items.port").T;',
+    'require("../../cart/adapters/out/sql");',
+    'import "../../cart/cart.module";',
+  ]) {
+    const { status, log } = lint(t, { "src/pay/application/run.ts": code }, "package-by-domain");
+    assert.equal(status, 1, log);
+    assert.match(log, /Private module/);
+    assert.doesNotMatch(log, /Application files/);
+  }
+});
+
+test("domain-first does not force DDD names or Next.js", (t) => {
+  const files = {
+    "src/orders/domain/thing.ts": "export type Thing = string;",
+    "app/page.tsx": 'import "../server/runtime";',
+  };
+  assert.equal(lint(t, files, "domain-first").status, 0);
+  assert.match(
+    lint(
+      t,
+      { ...files, "src/orders/application/run.ts": 'import "../adapters/out/a";' },
+      "domain-first",
+    ).log,
+    /application → driven/,
+  );
+});
+
+test("static exports do not inherit legitimacy from an interactive sibling or a comment", (t) => {
+  const cases = [
+    '"use client";export function Label(){ return <b>window useState() onClick</b> }',
+    '"use client";export const Label = () => <b/>;export function Dialog(){useEffect(show);return <dialog/>}',
+    '"use client";export default function Page(){/* navigator */return <div/>}',
+    '"use client";export function Label(){return <button onClick={undefined}>go</button>}',
+    '"use client";export {Banner} from "./banner";',
+  ];
+  for (const code of cases)
+    assert.match(lint(t, { "app/label.tsx": code }, "next-islands").log, /Client boundary/);
+});
+
+test("src/app is a Next.js entrypoint, and a module can import a sibling public API", (t) => {
+  const r = lint(
+    t,
+    {
+      "src/app/page.tsx": 'import "@/orders/ports/in/read.port";',
+      "src/orders/application/add.use-case.ts": 'import "@/payments";',
+      "src/payments/index.ts": 'export type { Card } from "./ports/in/pay.port";',
+    },
+    "full",
+  );
+  assert.equal(r.status, 0, r.log);
+});
+test("a local variable named window is not the browser", (t) => {
+  const r = lint(
+    t,
+    {
+      "src/app/title.tsx": '"use client"; export function Title({window}) {return <p>{window}</p>}',
+    },
+    "next-islands",
+  );
+  assert.match(r.log, /Client boundary/);
+});
+test("full checks mixed static and interactive declarations, even with multiple bindings", (t) => {
+  const r = lint(
+    t,
+    {
+      "app/bad.tsx":
+        '"use client"; export const Label = () => <b/>, Print = () => <button onClick={print} />;',
+    },
+    "full",
+  );
+  assert.match(r.log, /Client boundary/);
+});
+test("domain-first rejects a loose file inside a module and a service hiding processes", (t) => {
+  for (const [path, kind] of [
+    ["src/orders/model.ts", "Use domain"],
+    ["src/orders/application/many.use-case.ts", "one public"],
+  ]) {
+    const r = lint(t, { [path]: "export function run(){} export function save(){}" }, "full");
+    assert.match(r.log, new RegExp(kind));
   }
 });

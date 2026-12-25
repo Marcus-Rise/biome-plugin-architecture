@@ -1,27 +1,32 @@
 {
-  "name": "biome-plugin-hexagonal-architecture",
-  "version": "0.1.0",
-  "description": "Check ports, adapters and dependency direction in TypeScript with Biome.",
+  "name": "biome-plugin-architecture",
+  "version": "0.2.0",
+  "description": "Composable Biome rules for hexagonal architecture, domain modules, DDD conventions and Next.js client boundaries.",
   "license": "MIT",
   "type": "module",
-  "repository": "github:Marcus-Rise/biome-plugin-hexagonal-architecture",
+  "repository": "github:Marcus-Rise/biome-plugin-architecture",
   "keywords": [
     "biome",
     "biome-plugin",
     "hexagonal-architecture",
     "ports-and-adapters",
-    "nextjs"
+    "nextjs",
+    "ddd",
+    "react-server-components",
+    "modular-monolith"
   ],
   "files": [
     "biome-manifest.json",
     "configs",
-    "rules"
+    "rules",
+    "shared"
   ],
   "exports": {
     ".": {
       "biome": "./biome-manifest.json"
     },
-    "./architecture": "./rules/architecture.mjs"
+    "./architecture": "./rules/hexagonal/architecture.mjs",
+    "./boundaries": "./rules/package-by-domain/index.mjs"
   },
   "scripts": {
     "check": "biome check .",

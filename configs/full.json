@@ -1,0 +1,26 @@
+{
+  "linter": {
+    "domains": {
+      "react": "recommended",
+      "next": "recommended"
+    }
+  },
+  "plugins": [
+    {
+      "path": "biome-plugin-architecture/domainFirstNext",
+      "includes": ["src/**", "app/**", "core/**", "server/**"]
+    },
+    {
+      "path": "biome-plugin-architecture/packageByDomain",
+      "includes": ["src/**"]
+    },
+    {
+      "path": "biome-plugin-architecture/ddd",
+      "includes": ["src/**"]
+    },
+    {
+      "path": "biome-plugin-architecture/nextIslands",
+      "includes": ["**/*.{js,ts,jsx,tsx,mjs,mts,cjs,cts}"]
+    }
+  ]
+}

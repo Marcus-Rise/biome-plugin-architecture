@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { layout, permits } from "./layout.mjs";
+import { imports, isDependency, moduleName } from "../../shared/imports.mjs";
+import { layout, permits } from "../../shared/layout.mjs";
 
 const classes = [
   "JS_CLASS_DECLARATION",
@@ -14,18 +15,8 @@ const functions = [
   "JS_ARROW_FUNCTION_EXPRESSION",
 ];
 
-function moduleName(node) {
-  if (node.kind === "JS_MODULE_SOURCE") return node.valueToken?.slice(1, -1);
-  const arg = node.kind === "TS_IMPORT_TYPE" ? node.arguments?.argument : node.arguments?.args[0];
-  if (!arg) return;
-  if (arg.kind === "JS_STRING_LITERAL_EXPRESSION") return arg.valueToken?.slice(1, -1);
-  if (arg.kind === "TS_STRING_LITERAL_TYPE") return arg.text.trim().slice(1, -1);
-  if (arg.kind === "JS_TEMPLATE_EXPRESSION" && !arg.text.includes("${"))
-    return arg.text.trim().slice(1, -1);
-}
-
 function checkDependency(node, { from, target }) {
-  if (node.kind === "JS_CALL_EXPRESSION" && node.callee?.text.trim() !== "require") return;
+  if (!isDependency(node)) return;
   const name = moduleName(node);
   if (!name || name.includes("\\")) {
     registerDiagnostic(node, "error", "Use a static module path so the dependency can be checked.");
@@ -72,18 +63,10 @@ function checkImplementation(node, { from, target }) {
 export function architecture(options = {}) {
   const locate = layout(options);
   return defineRule({
-    query: ast(
-      "JS_MODULE_SOURCE",
-      "JS_CALL_EXPRESSION",
-      "JS_IMPORT_CALL_EXPRESSION",
-      "TS_IMPORT_TYPE",
-      ...classes,
-      ...functions,
-      "JS_MODULE",
-    ),
+    query: ast(...imports, ...classes, ...functions, "JS_MODULE"),
     run(node, ctx) {
       const file = locate(ctx.filePath);
-      if (!file) return;
+      if (!file || file.from === "unclassified") return;
       if (file.from === "unknown") {
         if (node.kind === "JS_MODULE")
           registerDiagnostic(

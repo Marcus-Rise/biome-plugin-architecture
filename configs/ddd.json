@@ -1,0 +1,8 @@
+{
+  "plugins": [
+    {
+      "path": "biome-plugin-architecture/ddd",
+      "includes": ["src/**"]
+    }
+  ]
+}

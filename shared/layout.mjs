@@ -46,7 +46,7 @@ function normalize(path) {
   return parts.join("/");
 }
 
-export function layout({ next, folders, aliases }) {
+export function layout({ next, folders, aliases, domainFirst = false }) {
   const paths = { ...standard, ...(next && nextFolders), ...folders };
   const entries = [
     { layer: "unknown", path: "src/ports" },
@@ -67,21 +67,54 @@ export function layout({ next, folders, aliases }) {
     ([a], [b]) => b.length - a.length,
   );
 
+  function entryFor(path) {
+    return entries.find((e) => path === e.path || path.startsWith(`${e.path}/`));
+  }
+
+  function identify(path) {
+    if (domainFirst && path.startsWith("src/shared-kernel/")) return { layer: "domain" };
+    const classic = entryFor(path);
+    if (!domainFirst || classic) return classic;
+
+    return modulePath(path);
+  }
+
+  function modulePath(path) {
+    if (/^src\/[^/.]+$/.test(path)) return { module: path.slice(4), layer: "input" };
+    const match = /^src\/([^/]+)\/(.+)$/.exec(path);
+    if (!match) return;
+    const [, module, inner] = match;
+    const mapped = entryFor(`src/${inner}`);
+    if (mapped) return { module, layer: mapped.layer };
+    if (inner === `${module}.module` || inner.startsWith(`${module}.module.`))
+      return { module, layer: "composition" };
+    if (/^index(\.[cm]?[jt]sx?)?$/.test(inner)) return { module, layer: "input" };
+    return { module, layer: "unclassified" };
+  }
+
   return (filename) => {
     const file = filename.replaceAll("\\", "/");
-    const source = entries.find(({ path }) => file.includes(`/${path}/`));
+    const src = file.lastIndexOf("/src/");
+    const base = entries.find(({ path }) => file.includes(`/${path}/`));
+    if ((!domainFirst || src < 0) && !base) return;
+    const start = domainFirst && src >= 0 ? src + 1 : file.lastIndexOf(`/${base.path}/`) + 1;
+    const path = file.slice(start);
+    const source = identify(path);
     if (!source) return;
-    const start = file.lastIndexOf(`/${source.path}/`) + 1;
-    const dir = file.slice(start, file.lastIndexOf("/") + 1);
+    const dir = path.slice(0, path.lastIndexOf("/") + 1);
 
-    function target(specifier) {
+    function resolve(specifier) {
       const alias = prefixes.find(([prefix]) => specifier.startsWith(prefix));
-      if (!alias && !specifier.startsWith(".")) return "external";
+      if (!alias && !specifier.startsWith(".")) return { layer: "external" };
       const full = alias ? alias[1] + specifier.slice(alias[0].length) : dir + specifier;
-      const path = normalize(full);
-      const entry = entries.find((e) => path === e.path || path.startsWith(`${e.path}/`));
-      return entry?.layer ?? "unclassified";
+      return identify(normalize(full)) ?? { layer: "unclassified" };
     }
-    return { from: source.layer, target };
+    return {
+      from: source.layer,
+      module: source.module,
+      path,
+      resolve,
+      target: (name) => resolve(name).layer,
+    };
   };
 }

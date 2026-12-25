@@ -1,26 +1,143 @@
-# Hexagonal architecture for Biome
+# Architecture rules for Biome
 
-Catch a database import in your domain, a use case that constructs its own adapter, or a class that silently stops implementing its port. Runs in `biome check` with no ESLint, build step or runtime dependencies beyond Biome.
+Choose which architectural decisions to enforce in `biome check`. A project using ports and adapters can keep its existing folders. Teams that organize code by business domain can add module boundaries and Domain-Driven Design (DDD) naming conventions. Next.js projects can check where their React client boundaries begin.
 
 ## Install from GitHub
 
-Use Biome **2.6.12**. The [JavaScript plugin API](https://biomejs.dev/guides/plugins/) is in developer preview and can change between patch releases.
+Use Biome **2.6.12**. The [JavaScript plugin API](https://biomejs.dev/guides/plugins/) is in developer preview and can change between patch releases. To pin both dependencies to exact revisions, run this from your project root.
 
 ```sh
-npm install --save-dev --save-exact @biomejs/biome@2.6.12 git+https://github.com/Marcus-Rise/biome-plugin-hexagonal-architecture.git#main
+repo=https://github.com/Marcus-Rise/biome-plugin-architecture.git
+sha=$(git ls-remote "$repo" refs/heads/main | cut -f1)
+test -n "$sha" && npm install --save-dev --save-exact @biomejs/biome@2.6.12 \
+  "https://codeload.github.com/Marcus-Rise/biome-plugin-architecture/tar.gz/$sha"
 ```
 
-Commit the lockfile so `npm ci` restores the same revision. For an explicit pin, replace `main` with a full commit SHA.
+Commit `package.json` and your lockfile. Use `npm ci` to reproduce the install.
 
-Add one preset to `biome.json` and run `npx biome check .`.
+**Upgrading from 0.1** — Remove the old dependency `biome-plugin-hexagonal-architecture` and install the new one. Replace the old package name in `extends`, `plugins` and local JavaScript imports. The `recommended` and `next` presets retain their classic layouts. The additional conventions are opt-in.
+
+## Pick a preset
+
+For classic hexagonal architecture, add the following to `biome.json`.
 
 ```json
 {
-  "extends": ["biome-plugin-hexagonal-architecture/configs/recommended"]
+  "extends": ["biome-plugin-architecture/configs/recommended"]
 }
 ```
 
-Try importing `node:sqlite` from `src/domain/cart.ts`. Biome should report `Forbidden dependency: domain → external (node:sqlite).` Run `npx biome lint --only=plugin src` to see plugin diagnostics alone.
+Run `npx biome check .`. To test the setup, put `import "node:sqlite"` in `src/domain/cart.ts`. Running `npx biome lint --only=plugin src` should report `Forbidden dependency: domain → external (node:sqlite).` Remove the test import afterwards.
+
+| Preset under `biome-plugin-architecture/configs/` | Checks                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `recommended`                                     | Classic ports and adapters                                                 |
+| `next`                                            | Classic plus Next.js layers and recommended React and Next.js rules        |
+| `package-by-domain`                               | Module folders and public boundaries only                                  |
+| `domain-first`                                    | Hexagonal layers within each module plus module boundaries                 |
+| `domain-first-next`                               | Domain-first with the Next.js layers and framework rules                   |
+| `ddd`                                             | Role suffixes and one public implementation per use case, in either layout |
+| `next-islands`                                    | Explicit `"use client"` boundaries only                                    |
+| `full`                                            | `domain-first-next`, `ddd` and `next-islands`                              |
+
+Select one base layout and add only the independent checks you want. For example, a classic Next.js project can check client boundaries without adopting DDD.
+
+```json
+{
+  "extends": [
+    "biome-plugin-architecture/configs/next",
+    "biome-plugin-architecture/configs/next-islands"
+  ]
+}
+```
+
+For the complete setup use a single preset.
+
+```json
+{
+  "extends": ["biome-plugin-architecture/configs/full"]
+}
+```
+
+## Package by domain
+
+The business domain comes first. The same dependency directions apply inside each module. This example includes the optional DDD suffixes.
+
+```text
+src/
+  spaces/
+    spaces.module.ts
+    domain/
+      space.aggregate.ts
+      invitation.entity.ts
+      membership.policy.ts
+    application/
+      create-space.use-case.ts
+      issue-invitation.use-case.ts
+    ports/
+      in/spaces.port.ts
+      out/invitations.port.ts
+    adapters/out/sqlite.repository.ts
+  shared-lists/
+    shared-lists.module.ts
+    domain/list.aggregate.ts
+    application/create-list.use-case.ts
+    ports/in/lists.port.ts
+  shared-kernel/person.entity.ts
+  composition/application.ts
+```
+
+A sibling module may use the public `index.ts` or `ports/in` of another module if the layer rules permit it. For example, `shared-lists/application/create-list.use-case.ts` can import `@/spaces/ports/in/spaces.port`. Importing `@/spaces/domain/space.aggregate` there exposes private details and fails the check. Keep wiring in `<module>.module.ts` and assemble modules in `src/composition`. Keep shared domain types in `src/shared-kernel`. The classic layer folders remain available for shared infrastructure and gradual migration.
+
+The package rule checks imports **between modules** under `src`. The outer app and composition folders follow the layer matrix below. Use `domain-first` or `domain-first-next` for both checks together.
+
+## DDD conventions
+
+The `ddd` preset checks these filename suffixes before the JavaScript or TypeScript extension.
+
+| Location                      | Role                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `domain`, `shared-kernel`     | `.aggregate`, `.entity`, `.value-object`, `.policy`, `.event`, `.service` |
+| `application`                 | `.use-case` with at most one directly exported implementation             |
+| `ports/in`, `ports/out`       | `.port`                                                                   |
+| `adapters/in`, `adapters/out` | `.adapter` or `.repository`                                               |
+
+Reserve `.service` for a domain operation. Give each application process its own verb, such as `issue-invitation.use-case.ts`. Type exports can accompany an implementation. Index files, declarations, tests and specs are exempt from the naming check. A name alone cannot establish that an aggregate protects its invariants.
+
+## Next.js client islands
+
+Keep rendering on the server by default. Move a client boundary down to the button, editor or browser subscription that needs it. Render static children on the server and pass them into the interactive component.
+
+```tsx
+// app/page.tsx
+import { Print } from "./print";
+
+export default function Page() {
+  return (
+    <main>
+      <h1>Shopping list</h1>
+      <Print />
+    </main>
+  );
+}
+```
+
+```tsx
+// app/print.tsx
+"use client";
+
+export function Print() {
+  return (
+    <button type="button" onClick={() => window.print()}>
+      Print
+    </button>
+  );
+}
+```
+
+Adding `"use client"` to the page above triggers a diagnostic. The rule looks for JSX event handlers, calls resembling client hooks and references to common browser globals. A comment, a shadowed `window` or `useMemo` alone does not count. It also checks directly exported component declarations beside interactive siblings.
+
+This is a local heuristic. Review custom hooks, aliases, providers and framework-required boundaries manually. An unused handler or a hook name can satisfy the check. A file imported from a client entry can ship client code even without the directive. Inspect the import graph or bundle to verify that static views stay on the server.
 
 ## Dependency rules
 
@@ -58,9 +175,9 @@ export class SystemClock implements Clock {
 }
 ```
 
-## Next.js
+## Next.js layers
 
-Select `biome-plugin-hexagonal-architecture/configs/next` **instead of** the recommended preset. It includes the rules above and the recommended React and Next.js domains. It also recognizes these directories at the project root or under `src/`.
+Select `biome-plugin-architecture/configs/next` **instead of** the recommended preset. It includes the rules above and the recommended React and Next.js domains. It also recognizes these directories at the project root or under `src/`.
 
 | Directory  | Layer    | Policy                                                                                                                                                            |
 | ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,10 +192,10 @@ For existing implementation files outside those directories, optionally require 
 
 ```json
 {
-  "extends": ["biome-plugin-hexagonal-architecture/configs/next"],
+  "extends": ["biome-plugin-architecture/configs/next"],
   "plugins": [
     {
-      "path": "biome-plugin-hexagonal-architecture/explicitPort",
+      "path": "biome-plugin-architecture/explicitPort",
       "includes": ["server/repositories/**"]
     }
   ]
@@ -87,11 +204,11 @@ For existing implementation files outside those directories, optionally require 
 
 ## Custom folders and aliases
 
-Use a local Biome plugin file for a custom layout. The factory changes only the supplied layer paths. Pass a directory or an array of directories per layer. Use `next: true` to include the extra Next.js folders. Prefixes and their targets should end in `/`.
+Use a local Biome plugin file for a custom layout. The factory changes only the supplied layer paths. Pass a directory or an array of directories per layer. Use `next: true` to include the Next.js folders. For a custom domain-first layout set `domainFirst: true` and register `boundaries({ aliases })` from `biome-plugin-architecture/boundaries` alongside the layer rule. Prefixes and their targets should end in `/`.
 
 ```js
 // layers.mjs
-import { architecture } from "biome-plugin-hexagonal-architecture/architecture";
+import { architecture } from "biome-plugin-architecture/architecture";
 
 export const layers = architecture({
   folders: { domain: "lib/model", driven: "lib/storage" },
