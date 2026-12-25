@@ -3,13 +3,13 @@ import { imports, isDependency, moduleName } from "../../shared/imports.mjs";
 import { layout } from "../../shared/layout.mjs";
 
 export function boundaries(options = {}) {
-  const locate = layout({ next: true, ...options, domainFirst: true });
+  const locate = layout({ ...options, domainFirst: true });
   return defineRule({
-    query: ast("JS_MODULE", ...imports),
+    query: ast("JS_MODULE", "JS_SCRIPT", ...imports),
     run(node, ctx) {
       const file = locate(ctx.filePath);
       if (!file?.module) return;
-      if (node.kind === "JS_MODULE") {
+      if (["JS_MODULE", "JS_SCRIPT"].includes(node.kind)) {
         if (file.from === "unclassified")
           registerDiagnostic(
             node,

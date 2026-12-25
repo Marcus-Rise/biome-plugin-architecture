@@ -11,7 +11,7 @@
       "includes": ["src/**", "app/**", "core/**", "server/**"]
     },
     {
-      "path": "biome-plugin-architecture/packageByDomain",
+      "path": "biome-plugin-architecture/nextPackageByDomain",
       "includes": ["src/**"]
     },
     {

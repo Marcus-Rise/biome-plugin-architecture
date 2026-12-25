@@ -72,7 +72,8 @@ export function layout({ next, folders, aliases, domainFirst = false }) {
   }
 
   function identify(path) {
-    if (domainFirst && path.startsWith("src/shared-kernel/")) return { layer: "domain" };
+    if (domainFirst && (path === "src/shared-kernel" || path.startsWith("src/shared-kernel/")))
+      return { layer: "domain" };
     const classic = entryFor(path);
     if (!domainFirst || classic) return classic;
 
@@ -85,7 +86,7 @@ export function layout({ next, folders, aliases, domainFirst = false }) {
     if (!match) return;
     const [, module, inner] = match;
     const mapped = entryFor(`src/${inner}`);
-    if (mapped) return { module, layer: mapped.layer };
+    if (mapped && !Object.hasOwn(nextFolders, mapped.layer)) return { module, layer: mapped.layer };
     if (inner === `${module}.module` || inner.startsWith(`${module}.module.`))
       return { module, layer: "composition" };
     if (/^index(\.[cm]?[jt]sx?)?$/.test(inner)) return { module, layer: "input" };

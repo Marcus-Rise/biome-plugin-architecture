@@ -348,3 +348,78 @@ test("domain-first rejects a loose file inside a module and a service hiding pro
     assert.match(r.log, new RegExp(kind));
   }
 });
+
+test("default arrow exports count but exported literals do not", (t) => {
+  for (const [file, code, message] of [
+    ["src/cart/application/pay.use-case.ts", "export function pay(){}", "one public"],
+    [
+      "app/label.tsx",
+      '"use client"; export function Pay(){return <button onClick={go}/>}',
+      "Client boundary",
+    ],
+  ]) {
+    assert.match(
+      lint(t, { [file]: `${code};export default () => 1;` }, "full").log,
+      new RegExp(message),
+    );
+    const result = lint(t, { [file]: `${code};export const ID = 1;` }, "full");
+    assert.equal(result.status, 0, result.log);
+  }
+});
+test("browser names in types are not runtime references", (t) => {
+  for (const type of ["window", "window.location"]) {
+    assert.match(
+      lint(
+        t,
+        {
+          "app/label.tsx": `"use client"; export function Label(props:{ref:typeof ${type}}){return <b/>}`,
+        },
+        "full",
+      ).log,
+      /Client boundary/,
+    );
+  }
+});
+test("classic module names stay private outside Next, and the shared kernel root is domain", (t) => {
+  for (const preset of ["package-by-domain", "domain-first"]) {
+    assert.match(
+      lint(t, { "src/pay/application/read.ts": 'import "@/core/domain/invoice";' }, preset).log,
+      /Private module/,
+    );
+  }
+  assert.match(
+    lint(t, { "src/pay/server/loose.ts": "export const a=1;" }, "full").log,
+    /Use domain/,
+  );
+  const result = lint(
+    t,
+    { "src/pay/domain/order.ts": 'import type {Id} from "@/shared-kernel";' },
+    "domain-first",
+  );
+  assert.equal(result.status, 0, result.log);
+});
+test("script roots still check directories, suffixes and directives", (t) => {
+  const result = lint(
+    t,
+    {
+      "src/orders/domain/foo.cjs": "const x=1;",
+      "src/thing/loose.cjs": "const x=1;",
+      "app/banner.cjs": '"use client"; function Banner(){return null;}',
+      "src/ports/other/a.cjs": "const x=1;",
+    },
+    "full",
+  );
+  for (const text of ["Use domain", "Domain files", "Client boundary", "Unknown port"])
+    assert.ok(result.log.includes(text), result.log);
+});
+test("default interfaces can accompany a use case", (t) => {
+  const result = lint(
+    t,
+    {
+      "src/orders/application/add.use-case.ts":
+        "export default interface User {name:string}; export function create(){return true}",
+    },
+    "full",
+  );
+  assert.equal(result.status, 0, result.log);
+});

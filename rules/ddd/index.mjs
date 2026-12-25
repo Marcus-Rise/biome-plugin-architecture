@@ -17,7 +17,7 @@ const names = {
   driven: adapter,
 };
 export const ddd = defineRule({
-  query: ast("JS_MODULE"),
+  query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node, ctx) {
     const file = locate(ctx.filePath);
     if (!file || /\/(index|[^/]+\.(test|spec|d))\.[cm]?[jt]sx?$/.test(file.path)) return;

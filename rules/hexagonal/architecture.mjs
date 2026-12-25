@@ -63,12 +63,12 @@ function checkImplementation(node, { from, target }) {
 export function architecture(options = {}) {
   const locate = layout(options);
   return defineRule({
-    query: ast(...imports, ...classes, ...functions, "JS_MODULE"),
+    query: ast(...imports, ...classes, ...functions, "JS_MODULE", "JS_SCRIPT"),
     run(node, ctx) {
       const file = locate(ctx.filePath);
       if (!file || file.from === "unclassified") return;
       if (file.from === "unknown") {
-        if (node.kind === "JS_MODULE")
+        if (["JS_MODULE", "JS_SCRIPT"].includes(node.kind))
           registerDiagnostic(
             node,
             "error",
@@ -76,7 +76,7 @@ export function architecture(options = {}) {
           );
         return;
       }
-      if (node.kind === "JS_MODULE") return;
+      if (["JS_MODULE", "JS_SCRIPT"].includes(node.kind)) return;
       if (classes.includes(node.kind) || functions.includes(node.kind))
         checkImplementation(node, file);
       else checkDependency(node, file);

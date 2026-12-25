@@ -51,13 +51,14 @@ function interactive(node, model) {
     .descendants(refs)
     .some(
       (ref) =>
+        ref.parent?.kind === "JS_IDENTIFIER_EXPRESSION" &&
         globals.has(ref.text.trim()) &&
         (model.isGlobalReference(ref) || model.isUnresolvedReference(ref)),
     );
 }
 
 export const nextIslands = defineRule({
-  query: ast("JS_MODULE", { semantic: true }),
+  query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
   run(module, ctx) {
     const directive = module.directives.find((d) => d.valueToken.slice(1, -1) === "use client");
     if (!directive) return;

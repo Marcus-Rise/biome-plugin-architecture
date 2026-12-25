@@ -46,6 +46,7 @@
       {
         "packageByDomain": "./rules/package-by-domain/index.mjs"
       },
+      { "nextPackageByDomain": "./rules/package-by-domain/next.mjs" },
       {
         "ddd": "./rules/ddd/index.mjs"
       },
