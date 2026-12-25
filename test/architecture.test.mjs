@@ -425,6 +425,27 @@ test("default interfaces can accompany a use case", (t) => {
 });
 
 const lookups = [
+  [
+    "actions/request.ts",
+    'import { resolvePreview } from "../server/composition"; resolvePreview()(token);',
+  ],
+  [
+    "app/api/events/route.ts",
+    'import {resolveSessions as identify} from "@/server/composition"; await identify();',
+  ],
+  [
+    "actions/tasks.ts",
+    'import { resolveAddTask } from "../server/composition"; action(dto.add, input, resolveAddTask);',
+  ],
+  ["lib/alias.ts", 'export {resolveAuth as login} from "../server/composition/index";'],
+  ["lib/alias.ts", 'import {"resolveAuth" as login} from "../server/composition";'],
+  ["lib/alias.ts", 'import {resolveAuth as login} from "../server/runtime";'],
+  ["lib/alias.ts", 'import {default as root} from "../server/composition";'],
+  ["lib/alias.ts", 'import root from "../server/composition";'],
+  ["lib/alias.ts", 'import * as root from "../server/composition";'],
+  ["lib/alias.ts", 'export * from "../server/composition";'],
+  ["lib/alias.ts", 'const root = await import("../server/composition");'],
+  ["lib/alias.cjs", 'const root = require("../server/composition");'],
   ["server/helper.ts", 'import api, { services as lookup } from "./runtime"; lookup();'],
   ["lib/read.ts", "(container).get(id);"],
   ["lib/write.ts", "container!.resolve(id);"],
@@ -464,7 +485,11 @@ test("typed entry points, ports and ordinary lookups are allowed", (t) => {
         'const container = require("tsyringe").container; container.resolve(Port);',
       "src/server/composition/index.ts": 'import "inversify";',
       "actions/preview.ts":
-        'import { resolvePreview } from "../server/composition"; resolvePreview()(token);',
+        'import { handlePreview as preview } from "../server/composition"; preview(token);',
+      "app/api/events/route.ts": 'export {handleEvents as GET} from "../../../server/composition";',
+      "lib/aliases.ts":
+        'import type * as Types from "../server/composition"; type T = Types.Request;',
+      "src/orders/domain/price.ts": 'import {resolveConflict} from "./policy"; resolveConflict();',
       "src/orders/application/add.use-case.ts":
         "export const run = (store: Store) => store.get(id);",
       "app/related.ts": 'import { services } from "./catalog"; services(city);',

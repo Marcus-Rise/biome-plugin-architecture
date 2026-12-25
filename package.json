@@ -1,6 +1,6 @@
 {
   "name": "biome-plugin-architecture",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Composable Biome rules for hexagonal architecture, domain modules, DDD conventions, dependency injection and Next.js client boundaries.",
   "license": "MIT",
   "type": "module",

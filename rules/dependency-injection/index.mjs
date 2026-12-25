@@ -5,8 +5,10 @@ const packages = /^(?:inversify|@inversifyjs\/[^/]+|tsyringe|awilix|typedi)(?:\/
 const locator = /^(?:[cC]ontainer|diContainer|serviceLocator|services)$/;
 const accessors = /^(?:services|getServices|getContainer|getServiceLocator)$/;
 const methods = /^(?:get(?:All)?(?:Async)?|resolve(?:All)?|getService)$/;
+const wiring = /(?:^|\/)(?:composition|container|runtime|service-locator|services)(?:[./]|$)/;
+const composition = /(?:^|\/)composition(?:[./]|$)/;
 const message =
-  "Service Locator outside the composition root. Inject a port or call a typed use-case factory.";
+  "Service Locator outside the composition root. Inject the operation or import a named, ready-to-call handler.";
 
 function unwrap(node) {
   while (
@@ -38,12 +40,27 @@ function lookup(call) {
   return methods.test(name) && locator.test(member(unwrap(callee?.object)));
 }
 
-function importsLocator(source) {
-  const clause = source.parent;
-  const specifiers = (clause?.namedSpecifiers ?? clause?.specifier)?.specifiers;
+function importsLocator(node, source) {
+  if (!wiring.test(source) || node.kind === "TS_IMPORT_TYPE") return false;
+  const root = composition.test(source);
+  if (node.kind !== "JS_MODULE_SOURCE") return root;
+
+  const clause = node.parent;
+  if (clause.typeToken || clause.kind === "JS_IMPORT_BARE_CLAUSE") return false;
+  // Namespace, default and star bindings hide the original export names.
+  if (root && !["JS_IMPORT_NAMED_CLAUSE", "JS_EXPORT_NAMED_FROM_CLAUSE"].includes(clause.kind))
+    return true;
+
+  const specifiers = clause.specifiers ?? (clause.namedSpecifiers ?? clause.specifier)?.specifiers;
   return specifiers?.some((s) => {
-    const name = (s.name ?? s.localName)?.text.trim();
-    return locator.test(name) || accessors.test(name);
+    if (s.typeToken) return false;
+    const name = (s.sourceName ?? s.name ?? s.localName).text.trim().replace(/^["']|["']$/g, "");
+    return (
+      (root && name === "default") ||
+      locator.test(name) ||
+      accessors.test(name) ||
+      /^resolve(?:[A-Z_]|$)/.test(name)
+    );
   });
 }
 
@@ -56,11 +73,7 @@ export const dependencyInjection = defineRule({
     }
     if (!isDependency(node)) return;
     const source = moduleName(node);
-    const wiring = /(?:^|\/)(?:composition|container|runtime|service-locator|services)(?:[./]|$)/;
-    if (
-      packages.test(source) ||
-      (node.kind === "JS_MODULE_SOURCE" && wiring.test(source) && importsLocator(node))
-    )
+    if (packages.test(source) || importsLocator(node, source))
       registerDiagnostic(node, "error", message);
   },
 });

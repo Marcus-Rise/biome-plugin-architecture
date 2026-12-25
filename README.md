@@ -157,21 +157,23 @@ Use this preset on its own or select `full`. Other presets keep their previous b
 }
 ```
 
-Keep the container private in `src/composition/`, `server/composition/` or `src/server/composition/`. Export a typed factory for each operation. Inject only the ports that the operation uses. A project can use plain functions without installing a container library.
+Keep the container private in `src/composition/`, `server/composition/` or `src/server/composition/`. Export named handlers that accept the actual request or input. Resolve dependencies privately when the operation runs. Inject only the ports that the operation uses. A project can use plain functions without installing a container library.
 
 ```ts
 // server/composition/index.ts
-export const resolvePreview = () => container.get<Preview>(previewToken);
+export const handlePreview = (token: string) => container.get<Preview>(previewToken)(token);
 
 // actions/invitations.ts
-import { resolvePreview } from "../server/composition";
-export const preview = (token: string) => resolvePreview()(token);
+import { handlePreview } from "../server/composition";
+export const preview = (token: string) => handlePreview(token);
 ```
 
 Outside those directories the check flags:
 
 - Direct dependencies on Inversify (including `@inversifyjs/*`), TSyringe, Awilix or TypeDI, including type imports, re-exports and literal dynamic imports or `require` calls.
 - Zero-argument calls to `services`, `getServices`, `getContainer` or `getServiceLocator`. Named imports of these accessors or containers from common wiring modules such as `runtime` and `composition` are checked even when renamed.
+- Named imports and re-exports of `resolve` and `resolveX` from `composition`, `container`, `runtime`, `service-locator` and `services` modules. This includes aliases and passing a resolver as a callback. For example, `resolvePreview()(token)` still asks the caller to obtain a dependency.
+- Default and namespace imports, star re-exports, literal `require` and dynamic imports of `composition` modules. Use named bindings so the rule can check the original export. Type-only imports from these modules are fine.
 - Lookups such as `container.get(Token)`, `this.serviceLocator.resolve(Token)` and `diContainer.getAsync(Token)`. Ordinary `store.get(id)` and `headers.get(name)` calls remain valid.
 
 This is a naming convention checked in one file. An unrelated object named `container` can match. Arbitrary aliases, computed keys and indirect lookups can escape detection. Keep tests for resource lifetimes, such as a guest read that never constructs authentication or event delivery. The rule cannot prove when a provider runs.
